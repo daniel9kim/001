@@ -2,7 +2,7 @@
   "meta": {
     "organization": "한국장로성가단",
     "year": 2026,
-    "lastUpdated": "2027-01-01",
+    "lastUpdated": "2027-01-02",
     "source": "2026단원수첩_최종2-1_260801_123111.pdf",
     "sourceBasis": "2026년 수첩 기준"
   },
@@ -1746,6 +1746,19 @@
       "hanja": "洪鉉豊",
       "calendar": "음",
       "sourcePage": 48
+    },
+    {
+      "id": "m2026-handukman-20261120",
+      "name": "한덕만",
+      "part": "T1",
+      "church": "상도교회",
+      "presbytery": "관악노회",
+      "born": "",
+      "joined": "2026.11.20",
+      "phone": "010-5258-6226",
+      "email": "",
+      "status": "active",
+      "photo": ""
     }
   ],
   "leaves": [
