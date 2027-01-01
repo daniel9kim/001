@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>단원수첩 바로가기</title>
+<meta name="claude:search" content="한국장로성가단 단원수첩으로 가는 입구 페이지. 손그림 QR 코드가 그려지는 동영상을 누르면 단원수첩 웹페이지가 열린다. 흰 바탕에 검은 손글씨 느낌. Clickable video, QR code landing page.">
+<!-- 카카오톡 등에서 주소를 보낼 때 나오는 이미지 카드 -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="한국장로성가단 단원수첩">
+<meta property="og:description" content="그림을 누르면 단원수첩이 열립니다">
+<meta property="og:url" content="https://daniel9kim.github.io/001/handbook.html">
+<meta property="og:image" content="https://daniel9kim.github.io/001/handbook-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="600">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap">
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;background:#fff;color:#000;color-scheme:light;font:700 24px/1.3 Gaegu,"Malgun Gothic","Apple SD Gothic Neo",sans-serif}
+a{display:block;width:min(94vw,calc(100svh - 120px),760px);min-width:260px;color:inherit;text-decoration:none;text-align:center;padding-bottom:20px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+video{display:block;width:100%;aspect-ratio:1;pointer-events:none;transition:transform .25s}
+span{display:inline-block;padding:10px 30px;border:4px solid #000;border-radius:16px;transition:background .2s,color .2s}
+a:hover video{transform:scale(1.02)}
+a:hover span,a:focus-visible span{background:#000;color:#fff}
+a:focus-visible{outline:4px solid #000;outline-offset:-4px;border-radius:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<!-- 연결 주소를 바꾸려면 아래 href 만 고치면 됩니다 -->
+<a href="https://daniel9kim.github.io/001/notebook.html" aria-label="한국장로성가단 단원수첩 열기">
+  <video src="handbook-qr.mp4" poster="handbook-qr.png" autoplay muted playsinline preload="auto"></video>
+  <span>단원수첩 열기</span>
+</a>
+<script>
+{
+  // 움직임 줄이기 설정을 켠 기기에서는 완성된 그림만 보여 줍니다
+  const v=document.querySelector('video');
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches){v.removeAttribute('autoplay');v.pause();v.removeAttribute('src');v.load();}
+}
+</script>
+</body>
+</html>
