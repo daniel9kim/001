@@ -1707,7 +1707,7 @@ function ohRender(){
  let html='<div class="oh-header-row"><div class="oh-role-head">직책</div><div class="oh-term-head" style="grid-template-columns:repeat('+terms.length+',1fr)">'+terms.map(t=>'<div>'+t+'회기<small>'+OFFICER_HISTORY[t].year+'</small></div>').join('')+'</div></div>';
  for(const group of Object.keys(ohGroups)){
   if(ohFilter!=='all'&&ohFilter!==group)continue;
-  const roles=[...new Set(ohTerms.flatMap(t=>Object.keys(OFFICER_HISTORY[t][group])))].filter(r=>r!=='고문'&&r!=='원문');
+  const roles=[...new Set(ohTerms.flatMap(t=>Object.keys(OFFICER_HISTORY[t][group])))].filter(r=>r!=='고문'&&r!=='원문'&&r!=='협동총무');
   const visibleRoles=roles.filter(r=>terms.some(t=>(OFFICER_HISTORY[t][group][r]||[]).length));if(!visibleRoles.length)continue;
   html+='<div class="oh-group">'+ohGroups[group]+'</div>';
   for(const role of visibleRoles){
