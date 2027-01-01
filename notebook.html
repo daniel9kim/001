@@ -439,7 +439,7 @@ body{font-family:'Noto Sans KR',sans-serif;background:var(--cream);color:var(--t
 </div></div>
 
 <div class="main">
-<div id="attendanceAdmin" class="section"><div class="sec-title"><div class="sec-title-left">출석·근속 </div></div><div class="ar-panel"><b>별도 기록 파일 불러오기</b><p id="arStatus">관리자 기록 파일을 불러오면 배지와 비교표가 표시됩니다.</p><p>기록은 현재 브라우저 탭에서만 사용하며 GitHub·서버·브라우저 저장소에 저장하지 않습니다. 새로고침하거나 로그아웃하면 다시 불러와야 합니다.</p><input id="arFile" type="file" accept=".json,application/json" hidden onchange="importAttendance(this)"><button onclick="if(isAdmin)document.getElementById('arFile').click()">기록 파일 불러오기</button> <button id="arClear" hidden onclick="clearAttendance()">불러온 기록 지우기</button></div><div class="ar-tools"><select id="arPart" aria-label="파트 선택" onchange="renderAttendanceTable()"><option value="all">전체 파트</option><option>T1</option><option>T2</option><option>B1</option><option>B2</option></select><input id="arSearch" placeholder="이름 또는 교회 검색" aria-label="출석 비교표 검색" oninput="renderAttendanceTable()"></div><div class="ar-scroll"><table><thead><tr><th>단원 / 파트</th><th>역대 개근</th><th>역대 정근</th><th>30년 근속</th><th>20년 근속</th><th>2025 출석</th><th>2026 출석</th></tr></thead><tbody id="arRows"></tbody></table></div><div class="ar-notes">역대 수상은 제공된 총회 자료에서 확인된 기록입니다. 빈칸은 미수상 확정이 아닙니다.<br>출석 횟수는 분기별 원본 합산이며, 집계 대상 횟수·휴무·입단 시점 등의 기준을 확인하기 전까지 출석률은 산출하지 않습니다.<br>2026 개근·정근은 원본 시상란에 명시된 경우에만 반영합니다. 모바일에서는 표를 좌우로 이동할 수 있습니다.</div></div>
+<div id="attendanceAdmin" class="section"><div class="sec-title"><div class="sec-title-left">출석·근속 </div></div><div class="ar-panel"><p id="arStatus">출석·수상 기록을 조회합니다.</p><button id="arReload" onclick="loadAttendanceAutomatically()">새로 조회</button></div><div class="ar-tools"><select id="arPart" aria-label="파트 선택" onchange="renderAttendanceTable()"><option value="all">전체 파트</option><option>T1</option><option>T2</option><option>B1</option><option>B2</option></select><input id="arSearch" placeholder="이름 또는 교회 검색" aria-label="출석 비교표 검색" oninput="renderAttendanceTable()"></div><div class="ar-scroll"><table><thead><tr><th>단원 / 파트</th><th>역대 개근</th><th>역대 정근</th><th>30년 근속</th><th>20년 근속</th><th>2025 출석</th><th>2026 출석</th></tr></thead><tbody id="arRows"></tbody></table></div><div class="ar-notes">역대 수상은 제공된 총회 자료에서 확인된 기록입니다. 빈칸은 미수상 확정이 아닙니다.<br>출석 횟수는 분기별 원본 합산이며, 집계 대상 횟수·휴무·입단 시점 등의 기준을 확인하기 전까지 출석률은 산출하지 않습니다.<br>2026 개근·정근은 원본 시상란에 명시된 경우에만 반영합니다. 모바일에서는 표를 좌우로 이동할 수 있습니다.</div></div>
 
   <!-- SEARCH RESULTS -->
   <div id="searchSection" style="display:none;">
@@ -1084,6 +1084,7 @@ function doLogin(){
   const pw=document.getElementById('lpw').value;
   if(id===AID&&pw===APW){
     isAdmin=true; closeLogin(); applyAdmin();
+    loadAttendanceAutomatically();
     toast('✅ 관리자 모드로 입장했습니다.','ok');
   } else {
     document.getElementById('loginErr').textContent='아이디 또는 비밀번호가 올바르지 않습니다.';
@@ -1093,6 +1094,8 @@ function doLogin(){
 
 function logout(){
   attendanceEpoch++;
+  attendanceLoading=false;
+  attendanceError='';
   privateAttendance=null;
   document.getElementById('arRows').innerHTML='';
   document.getElementById('arSearch').value='';
@@ -1506,6 +1509,8 @@ document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeLightbox({ta
 // Private records live only in this tab's memory. Never add them to DB or GitHub payloads.
 let privateAttendance=null;
 let attendanceEpoch=0;
+let attendanceLoading=false;
+let attendanceError='';
 function arEscape(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function arRecord(m){return isAdmin&&privateAttendance?privateAttendance.members[m.id]:null;}
 function arCount(a){return a.length?a.length+'회':'';}
@@ -1534,16 +1539,35 @@ async function importAttendance(input){
    clean.members[id]=r;
   }
   if(!Object.keys(clean.members).length)throw Error('현재 단원 명단과 일치하는 기록이 없습니다.');
-  privateAttendance=clean;refreshAttendance();renderMembers();doSearch(document.getElementById('gSearch').value);toast('관리자 기록을 불러왔습니다. 서버에는 저장하지 않습니다.','ok');
- }catch(e){toast(e.message||'기록 파일을 읽을 수 없습니다.','err');}
+  privateAttendance=clean;refreshAttendance();renderMembers();doSearch(document.getElementById('gSearch').value);return true;
+ }catch(e){if(isAdmin&&epoch===attendanceEpoch)throw e;return false;}
 }
+
+async function loadAttendanceAutomatically(){
+ if(!isAdmin)return;
+ const epoch=++attendanceEpoch;
+ attendanceLoading=true;attendanceError='';refreshAttendance();
+ try{
+  const response=await fetch('./choir_admin_records.json?v='+Date.now(),{cache:'no-store'});
+  if(!response.ok)throw Error('출석 기록을 불러오지 못했습니다. (HTTP '+response.status+')');
+  const raw=await response.text();
+  if(!isAdmin||epoch!==attendanceEpoch)return;
+  const ok=await importAttendance({files:[{size:new Blob([raw]).size,text:async()=>raw}],value:''});
+  if(!ok&&isAdmin&&epoch===attendanceEpoch)throw Error('출석 기록을 확인해 주세요.');
+ }catch(e){
+  if(isAdmin&&epoch===attendanceEpoch){attendanceError=e.message||'출석 기록을 불러오지 못했습니다.';toast(attendanceError,'err');}
+ }finally{
+  if(epoch===attendanceEpoch){attendanceLoading=false;refreshAttendance();}
+ }
+}
+
 function clearAttendance(){attendanceEpoch++;privateAttendance=null;refreshAttendance();renderMembers();doSearch(document.getElementById('gSearch').value);}
 function openAttendance(btn){if(!isAdmin)return;showTab('attendanceAdmin',btn);renderAttendanceTable();}
 function refreshAttendance(){
  const tab=document.getElementById('navAttendance');tab.style.display=isAdmin?'':'none';
  const section=document.getElementById('attendanceAdmin');if(!isAdmin)section.classList.remove('active');
- document.getElementById('arStatus').textContent=isAdmin&&privateAttendance?Object.keys(privateAttendance.members).length+'명의 기록을 이 탭에서 불러온 상태입니다.':'관리자 기록 파일을 불러오면 배지와 비교표가 표시됩니다.';
- document.getElementById('arClear').hidden=!privateAttendance;
+ document.getElementById('arStatus').textContent=!isAdmin?'':attendanceLoading?'출석·수상 기록을 불러오는 중입니다.':attendanceError||(privateAttendance?Object.keys(privateAttendance.members).length+'명의 출석·수상 기록을 조회합니다.':'출석·수상 기록을 조회합니다.');
+ const reload=document.getElementById('arReload');reload.disabled=attendanceLoading;reload.textContent=attendanceLoading?'조회 중…':'새로 조회';
  renderAttendanceTable();
 }
 function renderAttendanceTable(){
